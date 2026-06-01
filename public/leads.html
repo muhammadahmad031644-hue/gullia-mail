@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Leads</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#0f172a;color:white}
+.sidebar{width:240px;height:100vh;background:#020617;position:fixed;padding:25px}
+.sidebar h2{margin-bottom:30px}
+.sidebar a{display:block;color:#cbd5e1;text-decoration:none;margin:18px 0;font-size:18px}
+.main{margin-left:280px;padding:40px}
+.card{background:#1e293b;padding:30px;border-radius:15px;width:750px}
+input,button{width:100%;padding:14px;margin-top:14px;border:none;border-radius:8px;font-size:16px}
+input{background:#334155;color:white}
+button{background:#2563eb;color:white;font-weight:bold;cursor:pointer}
+button:hover{background:#1d4ed8}
+.import-btn{background:#16a34a}
+.import-btn:hover{background:#15803d}
+#status{margin-top:20px;font-weight:bold}
+.lead-item{background:#334155;padding:18px;border-radius:10px;margin-top:15px}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+  <h2>🚀 Gullia Mail</h2>
+  <a href="/dashboard.html">Dashboard</a>
+  <a href="/mailboxes.html">Mailboxes</a>
+  <a href="/leads.html">Leads</a>
+  <a href="/campaigns.html">Campaigns</a>
+  <a href="#" onclick="logout()">Logout</a>
+</div>
+
+<div class="main">
+  <h1>Leads</h1>
+
+  <div class="card">
+    <h2>Add Single Lead</h2>
+
+    <input type="text" id="name" placeholder="Lead Name">
+    <input type="email" id="email" placeholder="Lead Email">
+    <input type="text" id="company" placeholder="Company">
+
+    <button onclick="addLead()">Add Lead</button>
+
+    <hr style="margin:35px 0;border-color:#334155">
+
+    <h2>Import Leads CSV</h2>
+
+    <p>CSV columns supported: name, email, company</p>
+
+    <input type="file" id="csvfile" accept=".csv">
+
+    <button class="import-btn" onclick="importCSV()">
+      Import CSV
+    </button>
+
+    <div id="status"></div>
+
+    <h2 style="margin-top:40px">Saved Leads</h2>
+
+    <div id="leadList"></div>
+  </div>
+</div>
+
+<script>
+async function addLead(){
+  const token = localStorage.getItem("token");
+
+  const name = document.getElementById("name").value;
+  const email = document.getElementById("email").value;
+  const company = document.getElementById("company").value;
+
+  if(!email){
+    alert("Email required");
+    return;
+  }
+
+  const response = await fetch("/api/leads", {
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "Authorization":"Bearer " + token
+    },
+    body:JSON.stringify({
+      name,
+      email,
+      company
+    })
+  });
+
+  const data = await response.json();
+
+  if(data.success){
+    document.getElementById("status").innerHTML =
+    "✅ Lead added successfully";
+
+    document.getElementById("name").value = "";
+    document.getElementById("email").value = "";
+    document.getElementById("company").value = "";
+
+    loadLeads();
+  }else{
+    document.getElementById("status").innerHTML =
+    "❌ " + data.message;
+  }
+}
+
+async function importCSV(){
+  const token = localStorage.getItem("token");
+  const fileInput = document.getElementById("csvfile");
+
+  if(!fileInput.files[0]){
+    alert("Please select CSV file");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("csvfile", fileInput.files[0]);
+
+  document.getElementById("status").innerHTML =
+  "⏳ Importing CSV...";
+
+  const response = await fetch("/api/leads/import", {
+    method:"POST",
+    headers:{
+      "Authorization":"Bearer " + token
+    },
+    body:formData
+  });
+
+  const data = await response.json();
+
+  if(data.success){
+    document.getElementById("status").innerHTML =
+    `✅ Imported ${data.imported} leads`;
+
+    fileInput.value = "";
+
+    loadLeads();
+  }else{
+    document.getElementById("status").innerHTML =
+    "❌ " + data.message;
+  }
+}
+
+async function loadLeads(){
+  const token = localStorage.getItem("token");
+
+  const response = await fetch("/api/leads", {
+    headers:{
+      "Authorization":"Bearer " + token
+    }
+  });
+
+  const data = await response.json();
+
+  if(data.success){
+    let html = "";
+
+    data.leads.forEach(lead => {
+      html += `
+        <div class="lead-item">
+          <h3>${lead.name || "No Name"}</h3>
+          <p>📧 ${lead.email}</p>
+          <p>🏢 ${lead.company || "No Company"}</p>
+        </div>
+      `;
+    });
+
+    document.getElementById("leadList").innerHTML = html;
+  }
+}
+
+function logout(){
+  localStorage.removeItem("token");
+  window.location.href = "/";
+}
+
+loadLeads();
+</script>
+
+</body>
+</html>

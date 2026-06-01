@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Analytics</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#0f172a;color:white}
+.sidebar{width:240px;height:100vh;background:#020617;position:fixed;padding:25px}
+.sidebar h2{margin-bottom:30px}
+.sidebar a{display:block;color:#cbd5e1;text-decoration:none;margin:18px 0;font-size:18px}
+.main{margin-left:280px;padding:40px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;max-width:900px}
+.card{background:#1e293b;padding:30px;border-radius:15px}
+.number{font-size:42px;font-weight:bold;margin-top:10px}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+  <h2>🚀 Gullia Mail</h2>
+  <a href="/dashboard.html">Dashboard</a>
+  <a href="/mailboxes.html">Mailboxes</a>
+  <a href="/leads.html">Leads</a>
+  <a href="/campaigns.html">Campaigns</a>
+  <a href="/analytics.html">Analytics</a>
+  <a href="#" onclick="logout()">Logout</a>
+</div>
+
+<div class="main">
+  <h1>Analytics</h1>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Total Emails</h2>
+      <div class="number" id="total">0</div>
+    </div>
+
+    <div class="card">
+      <h2>Sent</h2>
+      <div class="number" id="sent">0</div>
+    </div>
+
+    <div class="card">
+      <h2>Opened</h2>
+      <div class="number" id="opened">0</div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function loadAnalytics(){
+  const token = localStorage.getItem("token");
+
+  if(!token){
+    window.location.href = "/";
+    return;
+  }
+
+  const response = await fetch("/api/analytics", {
+    headers:{
+      "Authorization":"Bearer " + token
+    }
+  });
+
+  const data = await response.json();
+
+  if(data.success){
+    document.getElementById("total").innerHTML = data.total;
+    document.getElementById("sent").innerHTML = data.sent;
+    document.getElementById("opened").innerHTML = data.opened;
+  }
+}
+
+function logout(){
+  localStorage.removeItem("token");
+  window.location.href = "/";
+}
+
+loadAnalytics();
+</script>
+
+</body>
+</html>

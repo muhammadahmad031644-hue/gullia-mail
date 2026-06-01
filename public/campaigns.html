@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Campaigns</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#0f172a;color:white}
+.sidebar{width:240px;height:100vh;background:#020617;position:fixed;padding:25px}
+.sidebar h2{margin-bottom:30px}
+.sidebar a{display:block;color:#cbd5e1;text-decoration:none;margin:18px 0;font-size:18px}
+.main{margin-left:280px;padding:40px}
+.card{background:#1e293b;padding:30px;border-radius:15px;width:750px}
+input,textarea,select,button{width:100%;padding:14px;margin-top:14px;border:none;border-radius:8px;font-size:16px}
+input,textarea,select{background:#334155;color:white}
+button{background:#2563eb;color:white;font-weight:bold;cursor:pointer}
+button:hover{background:#1d4ed8}
+.send-btn{background:#16a34a}
+.send-btn:hover{background:#15803d}
+.campaign-item{background:#334155;padding:18px;border-radius:10px;margin-top:15px}
+#status{margin-top:20px;font-weight:bold}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+  <h2>🚀 Gullia Mail</h2>
+  <a href="/dashboard.html">Dashboard</a>
+  <a href="/mailboxes.html">Mailboxes</a>
+  <a href="/leads.html">Leads</a>
+  <a href="/campaigns.html">Campaigns</a>
+  <a href="#" onclick="logout()">Logout</a>
+</div>
+
+<div class="main">
+
+  <h1>Campaigns</h1>
+
+  <div class="card">
+
+    <input type="text" id="name" placeholder="Campaign Name">
+
+    <select id="mailbox">
+      <option value="">Select Mailbox</option>
+    </select>
+
+    <input type="text" id="subject" placeholder="Email Subject">
+
+    <textarea id="message" rows="8" placeholder="Email Message"></textarea>
+
+    <button onclick="createCampaign()">Create Campaign</button>
+
+    <div id="status"></div>
+
+    <h2 style="margin-top:40px">Saved Campaigns</h2>
+
+    <div id="campaignList"></div>
+
+  </div>
+
+</div>
+
+<script>
+async function loadMailboxes(){
+  const token = localStorage.getItem("token");
+
+  const response = await fetch("/api/mailboxes", {
+    headers:{
+      "Authorization":"Bearer " + token
+    }
+  });
+
+  const data = await response.json();
+
+  if(data.success){
+    let html = `<option value="">Select Mailbox</option>`;
+
+    data.mailboxes.forEach(mailbox => {
+      html += `
+        <option value="${mailbox._id}">
+          ${mailbox.email}
+        </option>
+      `;
+    });
+
+    document.getElementById("mailbox").innerHTML = html;
+  }
+}
+
+async function createCampaign(){
+  const token = localStorage.getItem("token");
+
+  const name = document.getElementById("name").value;
+  const mailbox = document.getElementById("mailbox").value;
+  const subject = document.getElementById("subject").value;
+  const message = document.getElementById("message").value;
+
+  if(!name || !mailbox || !subject || !message){
+    alert("Please fill all fields");
+    return;
+  }
+
+  const response = await fetch("/api/campaigns", {
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "Authorization":"Bearer " + token
+    },
+    body:JSON.stringify({
+      name,
+      mailbox,
+      subject,
+      message
+    })
+  });
+
+  const data = await response.json();
+
+  if(data.success){
+    document.getElementById("status").innerHTML =
+    "✅ Campaign created successfully";
+
+    document.getElementById("name").value = "";
+    document.getElementById("subject").value = "";
+    document.getElementById("message").value = "";
+
+    loadCampaigns();
+  }else{
+    document.getElementById("status").innerHTML =
+    "❌ " + data.message;
+  }
+}
+
+async function loadCampaigns(){
+  const token = localStorage.getItem("token");
+
+  const response = await fetch("/api/campaigns", {
+    headers:{
+      "Authorization":"Bearer " + token
+    }
+  });
+
+  const data = await response.json();
+
+  if(data.success){
+    let html = "";
+
+    data.campaigns.forEach(campaign => {
+      html += `
+        <div class="campaign-item">
+          <h3>${campaign.name}</h3>
+
+          <p>
+            <b>Subject:</b> ${campaign.subject}
+          </p>
+
+          <p>
+            <b>Mailbox:</b>
+            ${campaign.mailbox ? campaign.mailbox.email : "No mailbox"}
+          </p>
+
+          <button class="send-btn" onclick="sendCampaign('${campaign._id}')">
+            Send Campaign
+          </button>
+        </div>
+      `;
+    });
+
+    document.getElementById("campaignList").innerHTML = html;
+  }
+}
+
+async function sendCampaign(id){
+  const token = localStorage.getItem("token");
+
+  const confirmSend = confirm(
+    "Are you sure? This will send email to all saved leads."
+  );
+
+  if(!confirmSend){
+    return;
+  }
+
+  document.getElementById("status").innerHTML =
+  "⏳ Sending campaign emails...";
+
+  const response = await fetch("/api/campaigns/send/" + id, {
+    method:"POST",
+    headers:{
+      "Authorization":"Bearer " + token
+    }
+  });
+
+  const data = await response.json();
+
+  if(data.success){
+    document.getElementById("status").innerHTML =
+    `✅ Sent: ${data.sent} | ❌ Failed: ${data.failed}`;
+  }else{
+    document.getElementById("status").innerHTML =
+    "❌ " + data.message;
+  }
+}
+
+function logout(){
+  localStorage.removeItem("token");
+  window.location.href = "/";
+}
+
+loadMailboxes();
+loadCampaigns();
+</script>
+
+</body>
+</html>

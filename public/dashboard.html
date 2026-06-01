@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gullia Mail Dashboard</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Arial;
+    background:#0f172a;
+    color:white;
+}
+
+.sidebar{
+    width:240px;
+    height:100vh;
+    background:#020617;
+    position:fixed;
+    padding:25px;
+}
+
+.sidebar h2{
+    margin-bottom:30px;
+}
+
+.sidebar a{
+    display:block;
+    color:#cbd5e1;
+    text-decoration:none;
+    margin:18px 0;
+    font-size:18px;
+}
+
+.main{
+    margin-left:280px;
+    padding:40px;
+}
+
+.card{
+    background:#1e293b;
+    padding:30px;
+    border-radius:15px;
+    width:500px;
+}
+
+input, button{
+    width:100%;
+    padding:14px;
+    margin-top:14px;
+    border:none;
+    border-radius:8px;
+    font-size:16px;
+}
+
+input{
+    background:#334155;
+    color:white;
+}
+
+button{
+    background:#2563eb;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1d4ed8;
+}
+
+</style>
+
+</head>
+<body>
+
+<div class="sidebar">
+
+    <h2>🚀 Gullia Mail</h2>
+
+    <a href="/dashboard.html">Dashboard</a>
+    <a href="/mailboxes.html">Mailboxes</a>
+    <a href="#">Leads</a>
+    <a href="#">Campaigns</a>
+
+    <a href="#" onclick="logout()">
+        Logout
+    </a>
+
+</div>
+
+<div class="main">
+
+    <h1>Dashboard</h1>
+
+    <p>Create your organization first</p>
+
+    <div class="card">
+
+        <h2>Create Organization</h2>
+
+        <input
+            type="text"
+            id="orgName"
+            placeholder="Organization Name"
+        >
+
+        <button onclick="createOrganization()">
+            Create Organization
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+async function createOrganization(){
+
+    const token = localStorage.getItem("token");
+
+    const name = document.getElementById("orgName").value;
+
+    if(!token){
+
+        window.location.href = "/";
+        return;
+
+    }
+
+    if(!name){
+
+        alert("Enter organization name");
+        return;
+
+    }
+
+    const response = await fetch("/api/organizations", {
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json",
+            "Authorization":"Bearer " + token
+        },
+
+        body:JSON.stringify({
+            name:name
+        })
+
+    });
+
+    const data = await response.json();
+
+    console.log(data);
+
+    if(data.success){
+
+        alert("Organization created successfully");
+
+        window.location.href = "/mailboxes.html";
+
+    }else{
+
+        alert(data.message || "Organization failed");
+
+    }
+
+}
+
+function logout(){
+
+    localStorage.removeItem("token");
+
+    window.location.href = "/";
+
+}
+
+</script>
+
+</body>
+</html>

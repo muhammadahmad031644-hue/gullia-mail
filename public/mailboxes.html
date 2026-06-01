@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mailboxes</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Arial;
+    background:#0f172a;
+    color:white;
+}
+
+.sidebar{
+    width:240px;
+    height:100vh;
+    background:#020617;
+    position:fixed;
+    padding:25px;
+}
+
+.sidebar h2{
+    margin-bottom:30px;
+}
+
+.sidebar a{
+    display:block;
+    color:#cbd5e1;
+    text-decoration:none;
+    margin:18px 0;
+    font-size:18px;
+}
+
+.main{
+    margin-left:280px;
+    padding:40px;
+}
+
+.card{
+    background:#1e293b;
+    padding:30px;
+    border-radius:15px;
+    width:700px;
+}
+
+input,button{
+    width:100%;
+    padding:14px;
+    margin-top:14px;
+    border:none;
+    border-radius:8px;
+    font-size:16px;
+}
+
+input{
+    background:#334155;
+    color:white;
+}
+
+button{
+    background:#2563eb;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1d4ed8;
+}
+
+#status{
+    margin-top:20px;
+    font-weight:bold;
+}
+
+.mailbox-item{
+    background:#334155;
+    padding:18px;
+    border-radius:10px;
+    margin-top:15px;
+    font-size:18px;
+}
+
+</style>
+
+</head>
+<body>
+
+<div class="sidebar">
+
+    <h2>🚀 Gullia Mail</h2>
+
+    <a href="/dashboard.html">Dashboard</a>
+    <a href="/mailboxes.html">Mailboxes</a>
+    <a href="#">Leads</a>
+    <a href="#">Campaigns</a>
+
+    <a href="#" onclick="logout()">
+        Logout
+    </a>
+
+</div>
+
+<div class="main">
+
+    <h1>Add Mailbox</h1>
+
+    <div class="card">
+
+        <input
+            type="email"
+            id="email"
+            placeholder="Mailbox Email"
+        >
+
+        <input
+            type="text"
+            id="smtpHost"
+            value="smtp.gmail.com"
+        >
+
+        <input
+            type="number"
+            id="smtpPort"
+            value="465"
+        >
+
+        <input
+            type="text"
+            id="smtpUser"
+            placeholder="SMTP User / Email"
+        >
+
+        <input
+            type="password"
+            id="smtpPass"
+            placeholder="App Password"
+        >
+
+        <button onclick="addMailbox()">
+            Add Mailbox
+        </button>
+
+        <div id="status"></div>
+
+        <h2 style="margin-top:40px">
+            Saved Mailboxes
+        </h2>
+
+        <div id="mailboxList"></div>
+
+    </div>
+
+</div>
+
+<script>
+
+async function addMailbox(){
+
+    const token = localStorage.getItem("token");
+
+    if(!token){
+
+        window.location.href = "/";
+        return;
+
+    }
+
+    const email = document.getElementById("email").value;
+    const smtpHost = document.getElementById("smtpHost").value;
+    const smtpPort = document.getElementById("smtpPort").value;
+    const smtpUser = document.getElementById("smtpUser").value;
+    const smtpPass = document.getElementById("smtpPass").value;
+
+    if(!email || !smtpHost || !smtpPort || !smtpUser || !smtpPass){
+
+        alert("Please fill all fields");
+        return;
+
+    }
+
+    const response = await fetch("/api/mailboxes", {
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json",
+            "Authorization":"Bearer " + token
+        },
+
+        body:JSON.stringify({
+            email,
+            smtpHost,
+            smtpPort,
+            smtpUser,
+            smtpPass
+        })
+
+    });
+
+    const data = await response.json();
+
+    console.log(data);
+
+    if(data.success){
+
+        document.getElementById("status").innerHTML =
+        "✅ Mailbox added successfully";
+
+        loadMailboxes();
+
+    }else{
+
+        document.getElementById("status").innerHTML =
+        "❌ " + data.message;
+
+    }
+
+}
+
+async function loadMailboxes(){
+
+    const token = localStorage.getItem("token");
+
+    const response = await fetch("/api/mailboxes", {
+
+        headers:{
+            "Authorization":"Bearer " + token
+        }
+
+    });
+
+    const data = await response.json();
+
+    console.log(data);
+
+    if(data.success){
+
+        let html = "";
+
+        data.mailboxes.forEach(mailbox => {
+
+            html += `
+                <div class="mailbox-item">
+                    📧 ${mailbox.email}
+                </div>
+            `;
+
+        });
+
+        document.getElementById("mailboxList").innerHTML = html;
+
+    }
+
+}
+
+function logout(){
+
+    localStorage.removeItem("token");
+
+    window.location.href = "/";
+
+}
+
+loadMailboxes();
+
+</script>
+
+</body>
+</html>
